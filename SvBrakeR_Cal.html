@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>制动电阻计算工具</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      background-color: #f5f5f5;
+      padding: 15px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    /* 核心布局：标签和输入框同行 */
+    .input-group {
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px; /* 标签和输入框间距 */
+    }
+    /* 标签基础样式：靠右对齐，固定宽度占比 */
+    .input-group label {
+      flex: 0 0 40%; /* 标签占40%宽度 */
+      font-size: 14px;
+      color: #666;
+      text-align: right; /* 标签文字右对齐 */
+      margin-bottom: 0;
+    }
+    /* 蓝色标签样式 */
+    .input-group label.blue-label {
+      color: #0066cc; /* 标准蓝色，适配移动端视觉 */
+      font-weight: 500; /* 轻微加粗，突出显示 */
+    }
+    /* 输入框样式：高度减小20%（原44px → 35px） */
+    .input-group input {
+      flex: 1; /* 输入框占剩余宽度 */
+      height: 35px; /* 44px * 0.8 = 35.2px，取整为35px */
+      padding: 0 12px;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      font-size: 16px;
+      color: #333;
+      outline: none;
+    }
+    .input-group input:focus {
+      border-color: #07c160;
+    }
+    /* 提示文字样式：改为蓝色，和标签蓝色统一 */
+    .tips-text {
+      font-size: 13px;
+      color: #0066cc; /* 改为和标签一致的蓝色 */
+      text-align: left;
+      margin: 0 0 10px 0;
+      padding-left: 40%; /* 和标签宽度对齐，视觉更整齐 */
+    }
+    .btn-calculate {
+      width: 100%;
+      height: 48px;
+      background-color: #07c160;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      margin: 20px 0;
+      cursor: pointer;
+    }
+    .result-group {
+      margin-top: 25px;
+    }
+    .result-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .result-item:last-child {
+      border-bottom: none;
+    }
+    .result-item label {
+      font-size: 14px;
+      color: #666;
+    }
+    .result-item span {
+      font-size: 15px;
+      color: #333;
+      font-weight: 500;
+    }
+    .warning {
+      color: #f53f3f !important;
+    }
+    .success {
+      color: #07c160 !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">制动电阻计算工具</h1>
+
+    <!-- 输入区域 -->
+    <div class="input-group">
+      <label for="e0" class="blue-label">额定转速制动能量 E0 (J)</label>
+      <input type="number" id="e0" value="12.85" step="0.01">
+    </div>
+    <div class="input-group">
+      <label for="n">负载惯量比 N</label>
+      <input type="number" id="n" value="5" step="1">
+    </div>
+    <div class="input-group">
+      <label for="v" class="blue-label">额定转速 V (rpm)</label>
+      <input type="number" id="v" value="3000" step="1">
+    </div>
+    <div class="input-group">
+      <label for="t">往复周期 T(s)</label>
+      <input type="number" id="t" value="2" step="0.1">
+    </div>
+    <div class="input-group">
+      <label for="pa" class="blue-label">内置制动电阻功率 Pa (W)</label>
+      <input type="number" id="pa" value="40" step="1">
+    </div>
+    <div class="input-group">
+      <label for="minR" class="blue-label">驱动器最小允许电阻值 (Ω)</label>
+      <input type="number" id="minR" value="20" step="1">
+    </div>
+    <div class="input-group">
+      <label for="externalR">外接电阻阻值 (Ω)-校核</label>
+      <input type="number" id="externalR" value="25" step="1">
+    </div>
+
+    <!-- 提示文字 -->
+    <div class="tips-text">蓝色部分查伺服用户手册可得数值</div>
+
+    <button class="btn-calculate" onclick="calculate()">计算</button>
+
+    <!-- 结果区域 -->
+    <div class="result-group">
+      <div class="result-item">
+        <label>制动能量 E1 (J)</label>
+        <span id="e1-result">0.00</span>
+      </div>
+      <div class="result-item">
+        <label>制动功率 Pb (W)</label>
+        <span id="pb-result">0.00</span>
+      </div>
+      <div class="result-item">
+        <label>建议外接电阻额定功率 Pr (W)</label>
+        <span id="pr-result">0.00</span>
+      </div>
+      <div class="result-item">
+        <label>外接电阻需求</label>
+        <span id="need-external-resistor" class="warning">--</span>
+      </div>
+      <div class="result-item">
+        <label>电阻阻值校核</label>
+        <span id="resistance-check-result" class="warning">--</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 工具函数：解析数字
+    function parseNum(val) {
+      const num = parseFloat(val);
+      return isNaN(num) ? 0 : num;
+    }
+
+    // 核心计算函数
+    function calculate() {
+      console.log('--- 开始计算 ---');
+      
+      // 获取输入值
+      const e0 = parseNum(document.getElementById('e0').value);
+      const n = parseNum(document.getElementById('n').value);
+      const t = parseNum(document.getElementById('t').value);
+      const pa = parseNum(document.getElementById('pa').value);
+      const minR = parseNum(document.getElementById('minR').value);
+      const externalR = parseNum(document.getElementById('externalR').value);
+      
+      console.log('当前输入数据:', {e0, n, t, pa, minR, externalR});
+      
+      // 1. 计算制动能量 E1 (J) = E0 * (1 + N)
+      const e1 = e0 * (1 + n);
+      // 2. 计算制动功率 Pb (W) = E1 / (T / 2)
+      const halfT = t / 2;
+      const pb = e1 / halfT;
+      // 3. 计算建议外接电阻额定功率 Pr (W) = Pb * 安全系数
+      const safetyFactor = 3.3;
+      const pr = pb * safetyFactor;
+      
+      // 4. 判断是否需要外接电阻
+      const needExternalResistor = pb > pa ? '必须外接电阻' : '可使用内置电阻';
+      // 5. 电阻阻值校核
+      let resistanceCheckResult = '';
+      let resistanceCheckClass = '';
+      if (externalR >= minR) {
+        resistanceCheckResult = `阻值合格 (${externalR}Ω ≥ ${minR}Ω)`;
+        resistanceCheckClass = 'success';
+      } else {
+        resistanceCheckResult = `阻值过小！必须 ≥ ${minR}Ω`;
+        resistanceCheckClass = 'warning';
+      }
+      
+      console.log('计算结果:', {e1, pb, pr, needExternalResistor, resistanceCheckResult});
+      
+      // 更新页面显示
+      document.getElementById('e1-result').innerText = e1.toFixed(2);
+      document.getElementById('pb-result').innerText = pb.toFixed(2);
+      document.getElementById('pr-result').innerText = pr.toFixed(2);
+      
+      // 更新外接电阻需求（带样式）
+      const needEl = document.getElementById('need-external-resistor');
+      needEl.innerText = needExternalResistor;
+      needEl.className = needExternalResistor.includes('必须') ? 'warning' : 'success';
+      
+      // 更新阻值校核（带样式）
+      const resistanceEl = document.getElementById('resistance-check-result');
+      resistanceEl.innerText = resistanceCheckResult;
+      resistanceEl.className = resistanceCheckClass;
+      
+      console.log('--- 计算完成 ---');
+    }
+
+    // 页面加载完成后初始化计算
+    window.onload = function() {
+      console.log('页面加载完成');
+      calculate(); // 初始计算
+      
+      // 监听输入框变化，实时计算（可选）
+      const inputElements = document.querySelectorAll('input');
+      inputElements.forEach(input => {
+        input.addEventListener('input', calculate);
+      });
+    }
+  </script>
+</body>
+</html>
